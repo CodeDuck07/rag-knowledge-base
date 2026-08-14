@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     llm_model: str = "llama3.2"
     llm_timeout_seconds: int = 60
 
-    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     chroma_path: str = str(ROOT_DIR / "chroma_data")
     collection_name: str = "knowledge_base"
     chunk_size: int = 900
