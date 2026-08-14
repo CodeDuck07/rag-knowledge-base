@@ -20,6 +20,14 @@ def get_collection(settings: Settings | None = None):
     )
 
 
+def delete_by_source(source: str, settings: Settings | None = None) -> None:
+    collection = get_collection(settings)
+    existing = collection.get(where={"source": source})
+    ids = existing.get("ids") or []
+    if ids:
+        collection.delete(ids=ids)
+
+
 def add_chunks(
     *,
     ids: list[str],

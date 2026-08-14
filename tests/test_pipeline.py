@@ -5,6 +5,7 @@ from pathlib import Path
 from app.config import Settings
 from app.rag.qa import extractive_answer, generate_answer
 from app.rag.service import ask, ingest_file
+from app.rag.store import collection_count
 from app.schemas import SourceChunk
 
 
@@ -96,3 +97,14 @@ def test_ingest_and_ask_retrieves_penalties(tmp_path: Path):
     assert any(
         "Штраф" in (s.section or "") or "штраф" in s.text.lower() for s in sources
     )
+
+
+def test_reingest_same_file_does_not_duplicate(tmp_path: Path):
+    doc = tmp_path / "reglament.txt"
+    doc.write_text("## Штрафы\n\nПени 0,1% за день.\n", encoding="utf-8")
+    settings = _settings(tmp_path)
+    embedder = FakeEmbedder()
+    first = ingest_file(doc, settings=settings, embedder=embedder)
+    second = ingest_file(doc, settings=settings, embedder=embedder)
+    assert first.chunks == second.chunks
+    assert collection_count(settings) == first.chunks

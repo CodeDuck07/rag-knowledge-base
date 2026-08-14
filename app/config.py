@@ -31,9 +31,13 @@ class Settings(BaseSettings):
 
     uploads_dir: str = str(ROOT_DIR / "data" / "uploads")
     sample_doc: str = str(ROOT_DIR / "data" / "sample_reglament.txt")
+    max_upload_mb: int = 10
 
     def llm_configured(self) -> bool:
         return bool(self.llm_base_url.strip())
+
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
 
 
 @lru_cache

@@ -11,7 +11,13 @@ from app.rag.chunking import split_into_chunks
 from app.rag.embeddings import Embedder, get_embedder
 from app.rag.loader import load_text
 from app.rag.qa import generate_answer
-from app.rag.store import add_chunks, collection_count, list_sources, query_similar
+from app.rag.store import (
+    add_chunks,
+    collection_count,
+    delete_by_source,
+    list_sources,
+    query_similar,
+)
 from app.schemas import IngestResponse, SourceChunk
 
 
@@ -39,9 +45,9 @@ def ingest_file(
 
     documents = [c.text for c in chunks]
     embeddings = embedder.embed_documents(documents)
-    digest = hashlib.sha1(str(path).encode("utf-8")).hexdigest()[:8]
     source = path.name
-    ids = [f"{digest}-{i}" for i in range(len(chunks))]
+    digest = hashlib.sha1(f"{source}:{path}".encode("utf-8")).hexdigest()[:8]
+    ids = [f"{_slug(source)}-{digest}-{i}" for i in range(len(chunks))]
     metadatas = [
         {
             "source": source,
@@ -50,6 +56,7 @@ def ingest_file(
         }
         for chunk in chunks
     ]
+    delete_by_source(source, settings=settings)
     total = add_chunks(
         ids=ids,
         documents=documents,

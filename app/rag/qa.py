@@ -19,16 +19,21 @@ def build_context(sources: list[SourceChunk]) -> str:
     return "\n\n".join(blocks)
 
 
-def extractive_answer(question: str, sources: list[SourceChunk]) -> str:
+def extractive_answer(
+    question: str,
+    sources: list[SourceChunk],
+    *,
+    preface: str | None = None,
+) -> str:
     if not sources:
         return (
             "В базе знаний пока нет документов, по которым можно ответить. "
             "Загрузите регламент через форму или POST /documents."
         )
-    parts = [
-        f"Ниже — наиболее релевантные фрагменты по вопросу «{question}». "
-        "Генеративная модель не настроена (нет LLM_BASE_URL), поэтому показаны цитаты из базы."
-    ]
+    header = preface or (
+        f"Ниже — наиболее релевантные фрагменты по вопросу «{question}»."
+    )
+    parts = [header]
     for i, src in enumerate(sources, start=1):
         heading = src.section or src.source
         parts.append(f"{i}. {heading}\n{src.text}")
@@ -45,16 +50,31 @@ def generate_answer(
     if not sources:
         return extractive_answer(question, sources), "empty"
     if not settings.llm_configured():
-        return extractive_answer(question, sources), "extractive"
+        return (
+            extractive_answer(
+                question,
+                sources,
+                preface=(
+                    f"Ниже — наиболее релевантные фрагменты по вопросу «{question}». "
+                    "LLM не настроена, поэтому показаны цитаты из базы."
+                ),
+            ),
+            "extractive",
+        )
     try:
         return _call_llm(question, sources, settings), "llm"
     except Exception as exc:  # noqa: BLE001 — падаем в цитаты, сервис не должен 500
-        fallback = extractive_answer(question, sources)
-        note = (
-            f"Не удалось обратиться к LLM ({exc.__class__.__name__}). "
-            "Показаны найденные фрагменты.\n\n"
+        return (
+            extractive_answer(
+                question,
+                sources,
+                preface=(
+                    f"Не удалось обратиться к LLM ({exc.__class__.__name__}). "
+                    "Показаны найденные фрагменты."
+                ),
+            ),
+            "extractive",
         )
-        return note + fallback, "extractive"
 
 
 def _call_llm(question: str, sources: list[SourceChunk], settings: Settings) -> str:
@@ -73,9 +93,7 @@ def _call_llm(question: str, sources: list[SourceChunk], settings: Settings) -> 
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": (
-                    f"Фрагменты базы знаний:\n\n{context}\n\n" f"Вопрос: {question}"
-                ),
+                "content": f"Фрагменты базы знаний:\n\n{context}\n\nВопрос: {question}",
             },
         ],
     )

@@ -15,8 +15,11 @@ async function loadStats() {
     const res = await fetch("/stats");
     const data = await res.json();
     const llm = data.llm_configured ? "LLM включена" : "режим цитат (без LLM)";
+    const docs = (data.documents && data.documents.length)
+      ? data.documents.join(", ")
+      : "нет";
     statsEl.textContent =
-      `Чанков в базе: ${data.chunks}. Документы: ${data.documents.join(", ") || "нет"}. ${llm}.`;
+      `Чанков в базе: ${data.chunks}. Документы: ${docs}. ${llm}.`;
   } catch {
     statsEl.textContent = "Не удалось получить статистику. Запустите uvicorn.";
   }
@@ -30,14 +33,19 @@ uploadForm.addEventListener("submit", async (event) => {
   body.append("file", file);
   uploadStatus.hidden = false;
   uploadStatus.textContent = "Индексация…";
-  const res = await fetch("/documents", { method: "POST", body });
-  const data = await res.json();
-  if (!res.ok) {
-    uploadStatus.textContent = data.detail || "Ошибка загрузки";
-    return;
+  try {
+    const res = await fetch("/documents", { method: "POST", body });
+    const data = await res.json();
+    if (!res.ok) {
+      uploadStatus.textContent = data.detail || "Ошибка загрузки";
+      return;
+    }
+    uploadStatus.textContent =
+      `Готово: ${data.filename}, чанков ${data.chunks}, всего в базе ${data.collection_size}.`;
+    loadStats();
+  } catch {
+    uploadStatus.textContent = "Не удалось загрузить файл.";
   }
-  uploadStatus.textContent = `Готово: ${data.filename}, чанков ${data.chunks}, всего в базе ${data.collection_size}.`;
-  loadStats();
 });
 
 askForm.addEventListener("submit", async (event) => {
@@ -72,9 +80,13 @@ askForm.addEventListener("submit", async (event) => {
     sourcesEl.innerHTML = data.sources
       .map((src) => {
         const score = src.score == null ? "" : ` · сходство ${src.score}`;
-        return `<article class="source"><div class="meta">${src.section || src.source}${score}</div><div>${escapeHtml(src.text)}</div></article>`;
+        const heading = escapeHtml(src.section || src.source);
+        return `<article class="source"><div class="meta">${heading}${score}</div><div>${escapeHtml(src.text)}</div></article>`;
       })
       .join("");
+  } catch {
+    modeEl.textContent = "Ошибка";
+    answerEl.textContent = "Не удалось получить ответ.";
   } finally {
     button.disabled = false;
   }

@@ -52,15 +52,24 @@ def get_stats() -> StatsResponse:
 
 @app.post("/documents", response_model=IngestResponse)
 async def upload_document(file: UploadFile = File(...)) -> IngestResponse:
-    suffix = Path(file.filename or "").suffix.lower()
+    filename = Path(file.filename or "document.txt").name
+    suffix = Path(filename).suffix.lower()
     if suffix not in SUPPORTED_SUFFIXES:
         raise HTTPException(
             status_code=400,
             detail=f"Поддерживаются только {', '.join(sorted(SUPPORTED_SUFFIXES))}",
         )
     settings = get_settings()
-    dest = Path(settings.uploads_dir) / Path(file.filename or "document.txt").name
-    dest.write_bytes(await file.read())
+    payload = await file.read()
+    if not payload:
+        raise HTTPException(status_code=400, detail="Пустой файл")
+    if len(payload) > settings.max_upload_bytes():
+        raise HTTPException(
+            status_code=413,
+            detail=f"Файл больше {settings.max_upload_mb} МБ",
+        )
+    dest = Path(settings.uploads_dir) / filename
+    dest.write_bytes(payload)
     try:
         return ingest_file(dest, settings=settings)
     except ValueError as exc:
