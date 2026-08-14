@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY data ./data
+COPY README.md LICENSE ./
 
 ENV CHROMA_PATH=/app/chroma_data
 EXPOSE 8000
