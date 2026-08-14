@@ -31,7 +31,7 @@
                     └──────┬───────┘
                            ▼
                     ┌──────────────┐
-                    │  FastEmbed   │  intfloat/multilingual-e5-small
+                    │  FastEmbed   │  paraphrase-multilingual-MiniLM-L12-v2
                     └──────┬───────┘
                            ▼
                     ┌──────────────┐
@@ -58,7 +58,7 @@
 
 ### Эмбеддинги и поиск
 
-Модель **multilingual-e5-small** через FastEmbed: русский текст, без GPU, без облака. Для запроса используется `query_embed` (у E5 другой префикс, чем у документов). ChromaDB хранит вектор, сырой текст и metadata (`source`, `section`, `index`). Метрика — cosine.
+Модель **paraphrase-multilingual-MiniLM-L12-v2** через FastEmbed: русский текст, без GPU, без облака. Для запроса используется `query_embed`. ChromaDB хранит вектор, сырой текст и metadata (`source`, `section`, `index`). Метрика — cosine.
 
 ### Ответ
 
@@ -71,7 +71,7 @@
 | Слой | Выбор | Почему |
 |------|--------|--------|
 | API | FastAPI | как в резюме, `/docs` из коробки |
-| Эмбеддинги | FastEmbed + e5-small | русский, локально, без PyTorch |
+| Эмбеддинги | FastEmbed + MiniLM multilingual | русский, локально, без PyTorch |
 | Векторная БД | ChromaDB (persistent) | в ТЗ; не нужен отдельный Postgres |
 | LLM | OpenAI-совместимый клиент | Ollama, ProxyAPI, OpenAI — одна ручка |
 | PDF | pdfplumber | текстовый слой сканов с госзакупок |
@@ -150,7 +150,7 @@ black --check app tests
 flake8 app tests
 ```
 
-Пайплайн в тестах идёт через `FakeEmbedder`, без скачивания e5. GitHub Actions: Black, flake8, pytest на каждый push.
+Пайплайн в тестах идёт через `FakeEmbedder`, без скачивания модели эмбеддингов. GitHub Actions: Black, flake8, pytest на каждый push.
 
 ## Структура
 
