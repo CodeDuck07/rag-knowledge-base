@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>База знаний — RAG</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Задание 3 · RAG</p>
+      <h1>Поиск по базе знаний</h1>
+      <p class="lead">
+        Загрузите регламент, задайте вопрос. Сервис найдёт релевантный фрагмент
+        и соберёт ответ. При старте уже загружен демо-регламент ООО «МониторЗакуп».
+      </p>
+      <p id="stats" class="stats">Загрузка статистики…</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Документ</h2>
+      <form id="upload-form">
+        <input id="file" type="file" accept=".txt,.md,.pdf" required />
+        <button type="submit">Загрузить в ChromaDB</button>
+      </form>
+      <p id="upload-status" class="status" hidden></p>
+    </section>
+
+    <section class="card">
+      <h2>2. Вопрос</h2>
+      <form id="ask-form">
+        <textarea id="question" rows="3" required placeholder="Какие штрафы за срыв сроков по контракту?"></textarea>
+        <div class="row">
+          <button type="submit">Спросить</button>
+          <button type="button" id="examples" class="ghost">Примеры</button>
+        </div>
+      </form>
+      <ul id="example-list" class="examples" hidden>
+        <li>Какие требования к исполнителю при НМЦК от 10 млн?</li>
+        <li>Какие штрафы за ненадлежащее качество работ?</li>
+        <li>За сколько часов нужно разобрать новое извещение?</li>
+        <li>Можно ли передавать ФИО в облачную LLM?</li>
+      </ul>
+    </section>
+
+    <section class="card" id="result" hidden>
+      <h2>Ответ</h2>
+      <p class="mode" id="mode"></p>
+      <pre id="answer"></pre>
+      <h3>Найденные фрагменты</h3>
+      <div id="sources"></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
